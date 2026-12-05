@@ -149,6 +149,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (err?.code === 'auth/popup-closed-by-user') {
         return;
       }
+      if (err?.code === 'auth/unauthorized-domain') {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+        return;
+      }
+      if (err?.code === 'auth/popup-blocked') {
+        setAuthError(
+          'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
+        );
+        return;
+      }
       setAuthError(err?.message || 'Google sign-in failed. Please try again.');
     }
   }, []);
