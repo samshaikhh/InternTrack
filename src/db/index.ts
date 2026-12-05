@@ -10,11 +10,12 @@ function buildPoolConfig(): PoolConfig {
   const isServerless = Boolean(
     process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
   );
-  const useSsl = process.env.SQL_SSL === 'true';
+  const rawSsl = (process.env.SQL_SSL || '').trim().toLowerCase();
+  const useSsl = rawSsl === 'true' || rawSsl === '1' || rawSsl === 'require';
 
   return {
     host: process.env.SQL_HOST,
-    port: process.env.SQL_PORT ? Number(process.env.SQL_PORT) : undefined,
+    port: process.env.SQL_PORT ? Number(process.env.SQL_PORT) : 5432,
     user: process.env.SQL_USER,
     password: process.env.SQL_PASSWORD,
     database: process.env.SQL_DB_NAME,
@@ -45,6 +46,6 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
+export const pool = createPool();
 
 export const db = drizzle(pool, { schema });

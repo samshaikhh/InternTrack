@@ -1,12 +1,17 @@
+import 'dotenv/config';
 import path from 'node:path';
 import express, { Request, Response } from 'express';
-import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
+import { ensureDatabaseInitialized } from './src/db/init.ts';
 import { createApiApp } from './src/server/app.ts';
 
-dotenv.config();
-
 async function startServer() {
+  try {
+    await ensureDatabaseInitialized();
+  } catch (err) {
+    console.warn('Database startup initialization deferred:', (err as Error)?.message || err);
+  }
+
   const app = createApiApp();
   const PORT = Number(process.env.PORT) || 3000;
 

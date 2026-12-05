@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import { ensureDatabaseInitialized } from '../db/init.ts';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { getOrCreateUser, getStudentProfileForUser } from '../server/dbHelpers.ts';
 
@@ -80,6 +81,7 @@ export const requireAuth = async (
   }
 
   try {
+    await ensureDatabaseInitialized();
     const dbUser = await getOrCreateUser(
       decoded.uid,
       decoded.email,
