@@ -1,0 +1,6 @@
+{
+  "name": "InternTrack",
+  "description": "Internship management portal for tracking daily attendance, absence histories, and assignment submissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
