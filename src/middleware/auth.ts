@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { getOrCreateUser, getStudentProfileForUser } from '../server/dbHelpers.ts';
 
@@ -41,13 +42,44 @@ export const requireAuth = async (
   }
 
   const token = authHeader.split('Bearer ')[1];
+  let decoded: DecodedIdToken;
+
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    if (!decoded.email) {
-      res.status(401).json({ error: 'Unauthorized: Account email is required' });
+    decoded = await adminAuth.verifyIdToken(token);
+  } catch (error: any) {
+    console.error('Firebase token verification failed:', error?.code, error?.message);
+    if (error?.code === 'auth/id-token-expired') {
+      res.status(401).json({ error: 'Session expired. Please sign in again.' });
       return;
     }
+    if (
+      typeof error?.message === 'string' &&
+      (error.message.includes('aud') || error.message.includes('project'))
+    ) {
+      res.status(401).json({
+        error:
+          'Firebase project mismatch between client and server. Verify FIREBASE_PROJECT_ID matches your Firebase app.',
+      });
+      return;
+    }
+    res.status(401).json({ error: 'Unauthorized: Invalid or expired session' });
+    return;
+  }
 
+  if (!decoded.email) {
+    res.status(401).json({ error: 'Unauthorized: Account email is required' });
+    return;
+  }
+
+  if (!process.env.SQL_HOST || !process.env.SQL_DB_NAME || !process.env.SQL_USER) {
+    res.status(503).json({
+      error:
+        'Database is not configured on the server. Set SQL_HOST, SQL_PORT, SQL_USER, SQL_PASSWORD, and SQL_DB_NAME.',
+    });
+    return;
+  }
+
+  try {
     const dbUser = await getOrCreateUser(
       decoded.uid,
       decoded.email,
@@ -61,9 +93,12 @@ export const requireAuth = async (
     req.dbUser = dbUser;
     req.studentProfile = studentProfile;
     next();
-  } catch (error) {
-    console.error('Authentication verification failed:', error);
-    res.status(401).json({ error: 'Unauthorized: Invalid or expired session' });
+  } catch (error: any) {
+    console.error('Database user synchronization failed:', error);
+    res.status(503).json({
+      error:
+        'Database connection unavailable. Please verify your PostgreSQL configuration and network access.',
+    });
   }
 };
 

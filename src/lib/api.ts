@@ -8,34 +8,41 @@ export class ApiError extends Error {
   }
 }
 
-async function getToken(): Promise<string> {
+async function getToken(forceRefresh = false): Promise<string> {
   const user = auth.currentUser;
   if (!user) {
     throw new ApiError('Not authenticated.', 401);
   }
-  return await user.getIdToken();
+  return await user.getIdToken(forceRefresh);
 }
 
 export async function apiRequest<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = await getToken();
-  const headers = new Headers(options.headers || {});
-  headers.set('Authorization', `Bearer ${token}`);
+  const sendWithToken = async (forceRefresh: boolean) => {
+    const token = await getToken(forceRefresh);
+    const headers = new Headers(options.headers || {});
+    headers.set('Authorization', `Bearer ${token}`);
 
-  if (
-    options.body &&
-    !(options.body instanceof FormData) &&
-    !headers.has('Content-Type')
-  ) {
-    headers.set('Content-Type', 'application/json');
+    if (
+      options.body &&
+      !(options.body instanceof FormData) &&
+      !headers.has('Content-Type')
+    ) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    return await fetch(path, {
+      ...options,
+      headers,
+    });
+  };
+
+  let res = await sendWithToken(false);
+  if (res.status === 401 && auth.currentUser) {
+    res = await sendWithToken(true);
   }
-
-  const res = await fetch(path, {
-    ...options,
-    headers,
-  });
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -55,12 +62,21 @@ export async function downloadAuthenticatedFile(
   path: string,
   fallbackFilename: string
 ): Promise<void> {
-  const token = await getToken();
-  const res = await fetch(path, {
+  let token = await getToken(false);
+  let res = await fetch(path, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
+
+  if (res.status === 401 && auth.currentUser) {
+    token = await getToken(true);
+    res = await fetch(path, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
 
   if (!res.ok) {
     let message = `Download failed (${res.status})`;

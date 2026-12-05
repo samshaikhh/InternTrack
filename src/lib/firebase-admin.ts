@@ -3,7 +3,10 @@ import { getAuth } from 'firebase-admin/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 function buildFirebaseAdminOptions(): AppOptions {
-  const projectId = process.env.FIREBASE_PROJECT_ID || firebaseConfig.projectId;
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.VITE_FIREBASE_PROJECT_ID ||
+    firebaseConfig.projectId;
 
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     try {

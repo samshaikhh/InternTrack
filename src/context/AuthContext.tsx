@@ -144,7 +144,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleAuthProvider);
+      const prevUid = auth.currentUser?.uid ?? null;
+      const result = await signInWithPopup(auth, googleAuthProvider);
+      if (prevUid && result.user?.uid === prevUid) {
+        await syncWithBackend();
+      }
     } catch (err: any) {
       if (err?.code === 'auth/popup-closed-by-user') {
         return;
@@ -165,7 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setAuthError(err?.message || 'Google sign-in failed. Please try again.');
     }
-  }, []);
+  }, [syncWithBackend]);
 
   const signOut = useCallback(async () => {
     await firebaseSignOut(auth);

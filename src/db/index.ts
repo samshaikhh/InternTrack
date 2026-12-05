@@ -21,7 +21,7 @@ function buildPoolConfig(): PoolConfig {
     ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     max: isServerless ? 3 : 10,
     idleTimeoutMillis: 10000,
-    connectionTimeoutMillis: 30000,
+    connectionTimeoutMillis: isServerless ? 7000 : 30000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
   };
