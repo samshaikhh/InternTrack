@@ -3,6 +3,7 @@
   "appId": "1:510246503809:web:d71b57b7d66eb337805480",
   "apiKey": "AIzaSyBCo5IQ--daAcPfxav4NBhT-YTsBWAeumk",
   "authDomain": "tuned-park-vdrm3.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-interntrack-8bcf034f-27d7-426e-bd56-d6fb3dfae19d",
   "storageBucket": "tuned-park-vdrm3.firebasestorage.app",
   "messagingSenderId": "510246503809",
   "measurementId": "",
