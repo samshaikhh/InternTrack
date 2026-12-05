@@ -1,17 +1,35 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import multer from 'multer';
 
-export const UPLOADS_BASE_DIR = path.resolve(process.cwd(), 'uploads');
+const isServerless = Boolean(
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+
+export const UPLOADS_BASE_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : isServerless
+  ? path.join(os.tmpdir(), 'interntrack-uploads')
+  : path.resolve(process.cwd(), 'uploads');
+
 export const REFERENCES_DIR = path.join(UPLOADS_BASE_DIR, 'references');
 export const SUBMISSIONS_DIR = path.join(UPLOADS_BASE_DIR, 'submissions');
 
-for (const dir of [UPLOADS_BASE_DIR, REFERENCES_DIR, SUBMISSIONS_DIR]) {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+function ensureUploadDirs() {
+  for (const dir of [UPLOADS_BASE_DIR, REFERENCES_DIR, SUBMISSIONS_DIR]) {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    } catch (err) {
+      console.warn(`Could not initialize upload directory ${dir}:`, err);
+    }
   }
 }
+
+ensureUploadDirs();
 
 const ALLOWED_EXTENSIONS = new Set([
   '.pdf',
@@ -37,6 +55,7 @@ const ALLOWED_MIME_TYPES = new Set([
 function makeUploader(targetDir: string) {
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => {
+      ensureUploadDirs();
       cb(null, targetDir);
     },
     filename: (_req, file, cb) => {
